@@ -4,7 +4,7 @@
 
 int main(void) {
     
-    FILE *file = fopen("input02.txt", "r");
+    FILE *file = fopen("input03.txt", "r");
     if (file == NULL) {
         printf("Error: Could not open file.\n");
         return 1;
