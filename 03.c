@@ -9,38 +9,80 @@ int main(void) {
         printf("Error: Could not open file.\n");
         return 1;
     }
-    int squares = 0;
+    size_t rows = 0;
+    size_t cols = 0;
+    size_t current_cols = 0;
     int character;
-    char input[50000];
-    int i = 0;
+    int at_line_start = 1;
+
     while ((character = fgetc(file)) != EOF) {
-        if (character == '.' || character == '#' || character == '\n') {
-            input[i] = (char)character;
-            i++;
+        if (character == '.' || character == '#') {
+            current_cols++;
+            at_line_start = 0;
+        } else if (character == '\n') {
+            if (current_cols > 0) {
+                if (cols == 0) {
+                    cols = current_cols;
+                } else if (current_cols != cols) {
+                    fprintf(stderr, "Error: grid rows have different widths.\n");
+                    fclose(file);
+                    return 1;
+                }
+                rows++;
+                current_cols = 0;
+            }
+            at_line_start = 1;
+        } else if (character != '\r') {
+            fprintf(stderr, "Error: unexpected character in grid.\n");
+            fclose(file);
+            return 1;
         }
     }
-    fclose(file);
-    // ignore above for now
-    size_t rows = 5;
-    size_t cols = 5;
+
+    if (current_cols > 0) {
+        if (cols == 0) {
+            cols = current_cols;
+        } else if (current_cols != cols) {
+            fprintf(stderr, "Error: grid rows have different widths.\n");
+            fclose(file);
+            return 1;
+        }
+        rows++;
+    }
+    if (rows == 0 || cols == 0) {
+        fprintf(stderr, "Error: grid is empty.\n");
+        fclose(file);
+        return 1;
+    }
+    rewind(file);
+
+
 
     char *grid = malloc(rows * cols);
     if (grid == NULL) {
         perror("malloc");
+        fclose(file);
         return 1;
     }
 
-    const char *test_rows[] = {
-        "#...#",
-        ".....",
-        ".....",
-        ".....",
-        "#...#"
-    };
-    
-    for (size_t row = 0; row < rows; row++) {
-        memcpy(grid + row * cols, test_rows[row], cols);
+    size_t position = 0;
+    while ((character = fgetc(file)) != EOF) {
+        if (character == '.' || character == '#') {
+            grid[position] = (char)character;
+            position++;
+        }
     }
+
+    fclose(file);
+
+
+    for (size_t row = 0; row < rows; row++) {
+        for (size_t col = 0; col < cols; col++) {
+            putchar(grid[row * cols + col]);
+        }
+        putchar('\n');
+    }
+
     for (size_t row = 0; row < rows; row++) {
         for (size_t col = 0; col < cols; col++) {
             putchar(grid[row * cols + col]);
@@ -49,71 +91,38 @@ int main(void) {
     }
 
     int found = 0;
-
-    for (size_t top = 0; top < rows; top++) {
-        for (size_t left = 0; left < cols; left++) {
-            for (size_t bottom = top + 1; bottom < rows; bottom++) {
-                for (size_t right = left + 1; right < cols; right++) {
-                    if (bottom - top != right - left) {
+    /* corners in order
+    c1 . . c2
+     . . . .
+     . . . .
+    c3 . . c4
+    */
+    for (size_t c1 = 0; c1 < rows; c1++) {
+        for (size_t c2 = 0; c2 < cols; c2++) {
+            for (size_t c3 = c1 + 1; c3 < rows; c3++) {
+                for (size_t c4 = c2 + 1; c4 < cols; c4++) {
+                    if (c3 - c1 != c4 - c2) {
                         continue;
                     }
 
-                    if (grid[top * cols + left] == '#' &&
-                        grid[top * cols + right] == '#' &&
-                        grid[bottom * cols + left] == '#' &&
-                        grid[bottom * cols + right] == '#') {
+                    if (grid[c1 * cols + c2] == '#' &&
+                        grid[c1 * cols + c4] == '#' &&
+                        grid[c3 * cols + c2] == '#' &&
+                        grid[c3 * cols + c4] == '#') {
                         printf(
-                            "Square found: top-left (%zu, %zu), "
-                            "bottom-right (%zu, %zu)\n",
-                            top, left, bottom, right
+                            "Square found corners are at c1(%zu) c2(%zu) c3(%zu) c4(%zu)\n",
+                            c1, c2, c3, c4
                         );
-                        found = 1;
+                        found += 1;
                     }
                 }
             }
         }
     }
 
-    if (!found) {
-        printf("No square found.\n");
-    }
+
     printf("Total squares found: %d\n", found);
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
     free(grid);
     return 0;
 }
